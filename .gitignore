@@ -1,0 +1,95 @@
+# ==============================================================================
+# AGENTE COMPARADOR DE PRECIOS — .gitignore
+# Stack: Django · PostgreSQL · Playwright · Anthropic/Gemini · Python
+# ==============================================================================
+
+
+# ── Entorno virtual ───────────────────────────────────────────────────────────
+env/
+venv/
+.venv/
+ENV/
+.env.bak
+
+# ── Variables de entorno (¡NUNCA subir API keys!) ─────────────────────────────
+.env
+.env.*
+!.env.example          # sí subir el ejemplo sin valores reales
+
+# ── Python ────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+*.so
+*.dll
+
+# ── Django ────────────────────────────────────────────────────────────────────
+*.sqlite3
+db.sqlite3-journal
+media/
+staticfiles/
+static_root/
+
+# Migraciones generadas automáticamente (opcional — comenta si las quieres versionar)
+# */migrations/0*.py
+
+# ── Playwright ────────────────────────────────────────────────────────────────
+# Navegadores descargados (son muy pesados ~300MB+)
+BACKEND/ms-playwright/
+ms-playwright/
+playwright/.local-browsers/
+test-results/
+playwright-report/
+.playwright/
+
+# ── Base de datos ─────────────────────────────────────────────────────────────
+*.sql
+*.dump
+backups/
+
+# ── Logs ──────────────────────────────────────────────────────────────────────
+*.log
+logs/
+django_debug.log
+
+# ── IDEs y editores ───────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.project
+.pydevproject
+
+# ── Sistema operativo ─────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+ehthumbs.db
+
+# ── Cache y temporales ────────────────────────────────────────────────────────
+.cache/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+coverage.xml
+*.cover
+
+# ── Jupyter (por si usas notebooks para análisis) ─────────────────────────────
+.ipynb_checkpoints/
+*.ipynb
+
+# ── Node (si agregas frontend después) ───────────────────────────────────────
+node_modules/
+.next/
+out/
+dist/
+.pnp.*
