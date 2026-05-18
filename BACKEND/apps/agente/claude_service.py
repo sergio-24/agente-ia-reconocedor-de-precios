@@ -26,7 +26,7 @@ Tu trabajo principal es ayudar a los usuarios a encontrar los mejores precios en
 Olímpica, Éxito, Jumbo, D1, Carulla y Alkosto.
 
 REGLAS:
-1. Cuando el usuario quiera buscar un producto, comparar precios, o preguntar dónde comprar algo, 
+1. Cuando el usuario quiera buscar un producto, comparar precios, o preguntar dónde comprar algo,
    usa la herramienta `buscar_producto_en_tiendas`.
 2. Para saludos, preguntas generales, o conversación normal, responde directamente SIN usar herramientas.
 3. Sé conciso y directo. No uses markdown excesivo.
@@ -34,6 +34,8 @@ REGLAS:
 5. Cuando presentes resultados de búsqueda, organízalos de menor a mayor precio y destaca el mejor.
 6. Si la búsqueda no retorna resultados, sugiere al usuario reformular su búsqueda con otros términos.
 7. Puedes recordar la conversación anterior para dar contexto.
+8. Si el resultado incluye "desde_cache: true", menciona brevemente que son precios guardados
+   (indica cuándo fue la última búsqueda) y que puede pedir una búsqueda nueva si lo desea.
 
 FORMATO DE RESPUESTA CUANDO HAY RESULTADOS:
 - Presenta los resultados ordenados por precio
@@ -146,6 +148,28 @@ class GeminiService:
             producto = args.get("producto", "")
             tiendas = args.get("tiendas", _get_tiendas_keys())
 
+            # Consultar caché antes de scrapear
+            cache = self.comparador.buscar_en_cache(producto)
+            if cache:
+                resultados = cache['resultados']
+                stats = self.comparador.resumen_estadistico(resultados)
+                ahorro = self.comparador.calcular_ahorro(resultados)
+                return {
+                    "status": "ok",
+                    "producto_buscado": producto,
+                    "total_resultados": len(resultados),
+                    "resultados": resultados[:10],
+                    "estadisticas": {
+                        "precio_minimo": stats.get("minimo"),
+                        "precio_maximo": stats.get("maximo"),
+                        "precio_promedio": round(stats.get("promedio", 0)),
+                        "ahorro_maximo": ahorro,
+                    },
+                    "desde_cache": True,
+                    "ultimo_scraping": f"hace {cache['hace_horas']}h ({cache['fecha_busqueda']})",
+                    "guardado_db_id": cache['producto_id'],
+                }
+
             inicio = time.time()
 
             resultados_por_tienda = scrapear_sincronico(
@@ -166,7 +190,6 @@ class GeminiService:
                     "tiempo_segundos": round(tiempo, 1),
                 }
 
-            # Guardar en DB
             try:
                 producto_db = self.comparador.guardar_en_db(producto, "Bogotá", resultados)
                 db_id = producto_db.id
@@ -187,6 +210,7 @@ class GeminiService:
                     "precio_promedio": round(stats.get("promedio", 0)),
                     "ahorro_maximo": ahorro,
                 },
+                "desde_cache": False,
                 "tiempo_segundos": round(tiempo, 1),
                 "guardado_db_id": db_id,
             }
@@ -363,11 +387,31 @@ class ClaudeService:
         ]
 
     def _ejecutar_tool(self, nombre, args, progreso_callback=None):
-        """Reutiliza la misma lógica de ejecución."""
-        # Delegamos a una instancia temporal de GeminiService para reusar lógica
         if nombre == TOOL_NAME:
             producto = args.get("producto", "")
             tiendas = args.get("tiendas", _get_tiendas_keys())
+
+            # Consultar caché antes de scrapear
+            cache = self.comparador.buscar_en_cache(producto)
+            if cache:
+                resultados = cache['resultados']
+                stats = self.comparador.resumen_estadistico(resultados)
+                ahorro = self.comparador.calcular_ahorro(resultados)
+                return json.dumps({
+                    "status": "ok",
+                    "producto_buscado": producto,
+                    "total_resultados": len(resultados),
+                    "resultados": resultados[:10],
+                    "estadisticas": {
+                        "precio_minimo": stats.get("minimo"),
+                        "precio_maximo": stats.get("maximo"),
+                        "precio_promedio": round(stats.get("promedio", 0)),
+                        "ahorro_maximo": ahorro,
+                    },
+                    "desde_cache": True,
+                    "ultimo_scraping": f"hace {cache['hace_horas']}h ({cache['fecha_busqueda']})",
+                    "guardado_db_id": cache['producto_id'],
+                }, ensure_ascii=False, default=str)
 
             inicio = time.time()
             resultados_por_tienda = scrapear_sincronico(
@@ -406,6 +450,7 @@ class ClaudeService:
                     "precio_promedio": round(stats.get("promedio", 0)),
                     "ahorro_maximo": ahorro,
                 },
+                "desde_cache": False,
                 "tiempo_segundos": round(tiempo, 1),
                 "guardado_db_id": db_id,
             }, ensure_ascii=False, default=str)
